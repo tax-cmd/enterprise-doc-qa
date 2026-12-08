@@ -406,42 +406,51 @@ curl -X POST http://127.0.0.1:8000/api/eval/judge -H "Content-Type: application/
 
 ---
 
-## 10. cli测试实践
+## 10. 三条常用 CLI 命令说明
 
+三条命令均通过 `python -m edoc_rag.cli` 调用；`--provider` 只切换在线大模型，不影响 Embedding 模型（默认 `BAAI/bge-small-zh-v1.5`）。
+
+````powershell
 python -m edoc_rag.cli ping --provider qwen
 python -m edoc_rag.cli ask "合同用印需要哪些审批？" --provider qwen
 python -m edoc_rag.cli judge "问题" --answer "答案" --provider hunyuan
+````
 
-这三条都是 python -m edoc_rag.cli 的子命令，--provider 只切换在线大模型，不影响 Embedding 模型（仍用 BAAI/bge-small-zh-v1.5）。
+### 10.1 `ping --provider qwen`
 
-1. ping --provider qwen
 测试千问连通性，不建索引、不检索。
 
-流程：加载配置 → 解析 provider 为 qwen、模型 qwen-max → 调用“请仅回复 OK” → 输出 JSON。
+流程：加载配置 → 解析 provider 为 `qwen`、模型 `qwen-max` → 调用“请仅回复 OK” → 输出 JSON。
 
 成功示例：
 
+````json
 {"ok": true, "provider": "qwen", "model": "qwen-max", "reply": "OK"}
-当前你的账号会返回欠费错误，ok: false，这是阿里云百炼账号问题，不是代码问题。
+````
 
-2. ask "合同用印需要哪些审批？" --provider qwen
+当前账号会返回欠费错误，`ok: false`，这是阿里云百炼账号问题，不是代码问题。
+
+### 10.2 `ask "合同用印需要哪些审批？" --provider qwen`
+
 完整 RAG 问答，本次生成临时改用千问。
 
 流程：
 
-加载已有 var/ 索引（17 篇），没有则构建
-检索 5 篇候选，按绝对阈值 0.6 + 相对最高分 0.85 过滤
-打印阈值说明：召回数、各候选分数、拦截数、保留数
-用保留文档拼 Prompt，调用千问生成
-千问失败则自动回退抽取式生成
-启动时打印 在线生成模型就绪: hunyuan/hy4 是默认后端提示，--provider qwen 在实际问答时覆盖它。当前千问欠费，所以会回退，但检索结果和阈值说明正常。
+1. 加载已有 `var/` 索引（17 篇），没有则构建
+2. 检索 5 篇候选，按绝对阈值 `0.6` + 相对最高分 `0.85` 过滤
+3. 打印阈值说明：召回数、各候选分数、拦截数、保留数
+4. 用保留文档拼 Prompt，调用千问生成
+5. 千问失败则自动回退抽取式生成
 
-3. judge "问题" --answer "答案" --provider hunyuan
-用混元做 LLM-as-Judge，评测给定答案质量。因为传了 --answer，不检索、不生成答案。
+启动时打印 `在线生成模型就绪: hunyuan/hy4` 是默认后端提示，`--provider qwen` 在实际问答时覆盖它。当前千问欠费，所以会回退，但检索结果和阈值说明正常。
 
-流程：把问题、答案、裁判规则组装成 Prompt → 调用混元 hy4 → 解析 JSON，输出 relevance / faithfulness / citation / passed / reason。
+### 10.3 `judge "问题" --answer "答案" --provider hunyuan`
 
-若不传 --answer，会先自动 ask 生成答案再评测。
+用混元做 LLM-as-Judge，评测给定答案质量。因为传了 `--answer`，不检索、不生成答案。
 
-当前混元免费额度耗尽（HTTP 402），会返回 passed: false 和错误原因；开通后付费后无需改代码即可恢复。示例里的 "问题"、"答案" 是占位文本，建议换成真实内容。
+流程：把问题、答案、裁判规则组装成 Prompt → 调用混元 `hy4` → 解析 JSON，输出 `relevance / faithfulness / citation / passed / reason`。
+
+若不传 `--answer`，会先自动 `ask` 生成答案再评测。
+
+当前混元免费额度耗尽（HTTP 402），会返回 `passed: false` 和错误原因；开通后付费后无需改代码即可恢复。示例里的 `"问题"`、`"答案"` 是占位文本，建议换成真实内容。
 
