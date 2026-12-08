@@ -1,0 +1,72 @@
+{
+  "data": {
+    "source": "sample",
+    "api_url": "https://example.com/enterprise-docs-api",
+    "sample_file": "data/samples/enterprise_documents.json",
+    "request_timeout": 15
+  },
+  "embedding": {
+    "model_candidates": [
+      "BAAI/bge-small-zh-v1.5",
+      "distilbert-base-uncased"
+    ],
+    "max_length": 512,
+    "pooling": "cls",
+    "batch_size": 16,
+    "device": "cpu",
+    "hash_dim": 256
+  },
+  "index": {
+    "type": "flat",
+    "nlist": 100,
+    "m": 8,
+    "n_bits": 8,
+    "nprobe": 10,
+    "top_k": 5
+  },
+  "retrieval": {
+    "use_rerank": true,
+    "metric": "cosine",
+    "score_threshold": 0.6,
+    "relative_threshold": 0.85
+  },
+  "llm": {
+    "provider": "auto",
+    "base_url": "https://tokenhub.tencentmaas.com/v1",
+    "model_name": "hy4",
+    "api_key_env": "TENCENT_API_KEY",
+    "temperature": 0.1,
+    "timeout": 30,
+    "system_prompt": "你是一个专业的AI Agent评测裁判。请严格按照评测规则输出JSON格式结果，不要输出任何多余内容。",
+    "qwen": {
+      "model_name": "qwen-max",
+      "api_key_env": "DASHSCOPE_API_KEY",
+      "result_format": "message",
+      "temperature": 0.1
+    }
+  },
+  "generation": {
+    "backend": "auto",
+    "enabled": false,
+    "model_name": "gpt2",
+    "max_length": 200,
+    "max_new_tokens": 200,
+    "num_beams": 5,
+    "temperature": 0.7,
+    "top_p": 0.9,
+    "no_repeat_ngram_size": 2,
+    "prompt": "Question: {query}\nContext: Below are relevant enterprise documents:\n{context}\nProvide an accurate, concise and professional answer based on the provided information.",
+    "hunyuan_system_prompt": "你是企业知识库问答助手。只能依据给定文档回答，答案简洁准确，并在句末用 [文档ID] 标注引用；文档不足时说明不确定，不要编造。",
+    "hunyuan_prompt": "请回答下面的问题。\n\n问题：{query}\n\n企业文档：\n{context}\n\n回答要求：先给出结论，再补充必要的制度依据，并使用 [文档ID] 标注来源。",
+    "hunyuan_optimized_prompt": "请作为企业制度专家回答下面的问题。\n\n问题：{query}\n\n企业文档：\n{context}\n\n回答要求：分点说明结论、适用条件和审批/办理流程，逐条使用 [文档ID] 标注来源；信息不足时明确指出缺失内容。"
+  },
+  "update": {
+    "enabled": false,
+    "interval": 86400
+  },
+  "storage": {
+    "dir": "var",
+    "index_file": "faiss.index",
+    "docstore_file": "docstore.json"
+  }
+}

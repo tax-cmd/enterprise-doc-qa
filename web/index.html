@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>企业文档问答系统</title>
+  <style>
+    :root { color-scheme: light; font-family: "Microsoft YaHei", system-ui, sans-serif; }
+    body { margin: 0; background: #f4f6fb; color: #1f2937; }
+    .wrap { max-width: 860px; margin: 40px auto; padding: 0 20px; }
+    h1 { font-size: 24px; }
+    .card { background: #fff; border-radius: 12px; padding: 20px; box-shadow: 0 4px 18px rgba(0,0,0,.06); }
+    textarea { width: 100%; box-sizing: border-box; min-height: 84px; padding: 12px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 15px; }
+    button { margin-top: 12px; padding: 10px 20px; border: 0; border-radius: 8px; background: #2563eb; color: #fff; cursor: pointer; }
+    button:disabled { background: #93c5fd; cursor: wait; }
+    .answer { white-space: pre-wrap; line-height: 1.7; margin-top: 20px; padding: 16px; background: #eff6ff; border-radius: 8px; }
+    .source { padding: 10px 0; border-bottom: 1px solid #e5e7eb; font-size: 13px; color: #4b5563; }
+    small { color: #6b7280; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>企业文档问答系统</h1>
+    <small id="meta">加载中…</small>
+    <div class="card" style="margin-top:16px">
+      <textarea id="query" placeholder="例如：差旅住宿费标准是多少？"></textarea>
+      <button id="ask">提问</button>
+      <div id="answer" class="answer" hidden></div>
+      <div id="summary" class="source" style="white-space:pre-wrap;margin-top:12px" hidden></div>
+      <div id="sources" style="margin-top:16px"></div>
+    </div>
+  </div>
+  <script>
+    fetch('/api/meta').then(r => r.json()).then(d => {
+      document.getElementById('meta').textContent =
+        `索引: ${d.index_type} | 文档: ${d.documents} | 向量: ${d.embedding_model} (${d.embedding_dim}维)`;
+    }).catch(() => {});
+
+    document.getElementById('ask').onclick = async () => {
+      const btn = document.getElementById('ask');
+      const query = document.getElementById('query').value.trim();
+      if (!query) return;
+      btn.disabled = true; btn.textContent = '检索中…';
+      try {
+        const res = await fetch('/api/ask', {
+          method: 'POST', headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({query})
+        });
+        const data = await res.json();
+        const answer = document.getElementById('answer');
+        answer.hidden = false; answer.textContent = data.answer;
+        const summary = document.getElementById('summary');
+        summary.hidden = false; summary.textContent = data.retrieval_summary || '';
+        document.getElementById('sources').innerHTML = data.sources.map((s, i) =>
+          `<div class="source">[${i+1}] ${s.title}（${s.id}）｜相似度 ${s.similarity_score?.toFixed(3) ?? '-'}<br>${s.abstract.slice(0,120)}…</div>`
+        ).join('');
+      } catch (e) {
+        alert('请求失败: ' + e);
+      } finally {
+        btn.disabled = false; btn.textContent = '提问';
+      }
+    };
+  </script>
+</body>
+</html>
